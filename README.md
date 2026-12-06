@@ -1,257 +1,216 @@
 # Product Microservice — Java, Spring Boot, Gradle, PostgreSQL & Docker
 
-A learning project for building and operating a Java REST microservice with a PostgreSQL database and Docker Compose. This guide is written as a practical developer/DevOps handover: it explains prerequisites, the working directory for each command, local execution, container execution, verification, and troubleshooting.
+A learning project for building and operating a Java REST API with PostgreSQL and Docker Compose.
 
-> **Current implementation status:** The repository currently contains the initial source-directory placeholders. The Gradle build, Java application, tests, Dockerfile, and Compose configuration are planned but have not yet been added. Commands in sections 5–7 are therefore run after those implementation files are committed.
-
-## 1. Target architecture
-
-The intended request flow is:
-
-```text
-Developer / API client
-        |
-        v
-Spring Boot Product REST API (port 8080)
-        |
-        v
-PostgreSQL database (internal Docker network)
-```
-
-Technology stack:
-- Java 17 or later
-- Spring Boot 3.x
+## Technology stack
+- Java 17
+- Spring Boot 3.4.5
 - Gradle
-- PostgreSQL
-- Docker Engine / Docker Desktop and Docker Compose v2
-- Git and GitHub
+- PostgreSQL 16
+- Docker and Docker Compose v2
 
-## 2. Repository structure
-
-Planned project layout:
+## Repository layout
 
 ```text
 Java-gradle/
-├── src/
-│   ├── main/
-│   │   ├── java/com/example/product/   # Product API application code
-│   │   └── resources/                  # Application configuration
-│   └── test/
-│       └── java/com/example/           # Unit/integration tests
-├── build.gradle                        # Gradle dependencies and build tasks
-├── settings.gradle                     # Gradle project name
-├── gradlew                             # Gradle wrapper (Unix)
-├── gradlew.bat                         # Gradle wrapper (Windows)
-├── gradle/wrapper/                     # Wrapper configuration
-├── Dockerfile                          # Application image build
-├── compose.yaml                        # Application + PostgreSQL services
+├── src/main/java/com/example/product/
+│   ├── ProductApplication.java
+│   ├── Product.java
+│   ├── ProductRepository.java
+│   ├── ProductService.java
+│   └── ProductController.java
+├── src/main/resources/application.properties
+├── src/test/java/                 # Tests to be added
+├── build.gradle
+├── settings.gradle
+├── Dockerfile
+├── compose.yaml
 ├── .dockerignore
 ├── .gitignore
 └── README.md
 ```
 
-The layout above describes the intended end state; files not yet present will be added during implementation.
+## 1. Prerequisites
 
-## 3. Prerequisites — install and verify
+Install:
+- JDK 17+
+- Git
+- Docker Desktop (Windows/macOS) or Docker Engine + Compose plugin (Linux)
+- IntelliJ IDEA or VS Code (optional)
 
-Install the following on your development machine:
+Verify in a terminal:
+```bash
+java -version
+git --version
+docker --version
+docker compose version
+```
 
-| Tool | Purpose | Verify |
-|---|---|---|
-| Git | Clone and version-control the repository | `git --version` |
-| JDK 17+ | Compile and run Java | `java -version` |
-| Docker | Build and run containers | `docker --version` |
-| Docker Compose v2 | Run multiple services | `docker compose version` |
-| IntelliJ IDEA or VS Code | Optional IDE | Open the repository folder |
+## 2. Clone the repository
 
-Docker Desktop is a convenient option on Windows and macOS. On Linux, install Docker Engine and the Compose plugin.
-
-## 4. Clone the repository
-
-**Where to run:** Open PowerShell (Windows), Terminal (macOS/Linux), or your IDE terminal. Choose a parent directory where you keep projects. Do not run the clone command from inside another Git repository.
+**Run in:** a terminal, from the parent directory where you keep projects.
 
 ```bash
 git clone https://github.com/Adasaridev/Java-gradle.git
 cd Java-gradle
 ```
 
-**Confirm your working directory:**
+All Gradle and Docker Compose commands below should be run from the repository root, `Java-gradle/`.
 
-macOS/Linux:
-```bash
-pwd
-ls -la
-```
+Confirm location:
+- macOS/Linux: `pwd`
+- Windows PowerShell: `Get-Location`
 
-Windows PowerShell:
-```powershell
-Get-Location
-Get-ChildItem -Force
-```
+## 3. Run with Docker Compose (recommended first run)
 
-You should be inside the `Java-gradle` repository root. Run Gradle and Docker Compose commands from this directory unless a step explicitly says otherwise.
+**Run in:** repository root. Start Docker Desktop / Docker Engine first.
 
-## 5. Build and run locally (after implementation)
-
-Once the Gradle wrapper, build files, and Spring Boot entry point have been added:
-
-**Where to run:** Repository root, `Java-gradle/`.
-
-macOS/Linux:
-```bash
-./gradlew clean build
-./gradlew bootRun
-```
-
-Windows PowerShell:
-```powershell
-.\gradlew.bat clean build
-.\gradlew.bat bootRun
-```
-
-- `clean build` removes previous build output, compiles the project, runs tests, and packages the application.
-- `bootRun` starts the Spring Boot application from source.
-- The intended application port is `8080`; the actual health/API paths will be documented after they are implemented.
-
-Stop the application with **Ctrl+C** in the terminal running it.
-
-## 6. Run the application and database with Docker Compose (after implementation)
-
-**Where to run:** Repository root, `Java-gradle/`. Ensure Docker Desktop / Docker Engine is running first.
-
-Build the image and start services:
 ```bash
 docker compose up --build
 ```
 
-Start in detached/background mode:
+This builds the Spring Boot image and starts the API and PostgreSQL. The first build downloads dependencies and container images, so it may take a few minutes.
+
+Run in background instead:
 ```bash
 docker compose up --build -d
 ```
 
-Inspect running services:
+Check services and logs:
 ```bash
 docker compose ps
-```
-
-Follow service logs:
-```bash
-docker compose logs -f
-```
-
-Follow only the application logs (service name will be confirmed in `compose.yaml`):
-```bash
 docker compose logs -f app
+docker compose logs -f db
 ```
 
-Stop and remove containers/network:
+Stop containers:
 ```bash
 docker compose down
 ```
 
-Remove containers, network, and named volumes (this deletes persisted database data):
+Remove containers and database volume (deletes persisted local database data):
 ```bash
 docker compose down -v
 ```
 
-> **Data warning:** Do not use `docker compose down -v` if you need to keep the local PostgreSQL data.
+The API is published on port `8080`; PostgreSQL is published on port `5432`.
 
-## 7. Verify the deployment
+## 4. Run locally (optional)
 
-After the API endpoint and health-check route are implemented, verify the service from a second terminal on your computer. For example, if a health endpoint is configured at `/actuator/health`:
+The project currently does not include Gradle wrapper scripts. Install Gradle locally, then from the repository root:
 
 ```bash
-curl http://localhost:8080/actuator/health
+gradle clean test
+gradle bootRun
 ```
 
-If that endpoint is not configured, use the actual health/API path documented by the application. Also verify:
-1. `docker compose ps` shows the expected services running.
-2. Application logs show successful startup and database connection.
-3. The Product API returns the expected HTTP response.
-4. A created product can be retrieved again, confirming database persistence.
+On Windows PowerShell, the same `gradle` commands work if Gradle is on PATH.
 
-API paths and example request payloads will be added once the controller is implemented.
+For local execution, PostgreSQL must be running and the application datasource settings must point to it. You can start only the database service with:
+```bash
+docker compose up -d db
+```
 
-## 8. Configuration and secrets
+## 5. Product REST API
 
-The application will receive database connection details through environment variables. The Compose configuration will define the database host as the PostgreSQL service name on the internal Compose network; inside a container, `localhost` refers to that same container, not the database container.
+Base URL: `http://localhost:8080`
 
-Security practices:
-- Never commit real passwords, tokens, or API keys.
-- Use a local `.env` file only if the Compose configuration is designed to load it.
-- Add `.env` to `.gitignore`.
-- Commit an `.env.example` with placeholder values only.
-- Use managed secrets rather than plain-text credentials in production.
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/products` | List all products |
+| GET | `/api/products/{id}` | Get one product |
+| POST | `/api/products` | Create a product |
+| PUT | `/api/products/{id}` | Update a product |
+| DELETE | `/api/products/{id}` | Delete a product |
 
-## 9. Git workflow for developers
+Example: create a product using curl (run from another terminal):
 
-**Where to run:** Repository root.
+```bash
+curl -X POST http://localhost:8080/api/products \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Laptop","description":"Developer laptop","price":1299.99,"quantity":5}'
+```
 
-Check the working tree:
+List products:
+```bash
+curl http://localhost:8080/api/products
+```
+
+Get a product (replace `1` with the returned ID):
+```bash
+curl http://localhost:8080/api/products/1
+```
+
+Update a product:
+```bash
+curl -X PUT http://localhost:8080/api/products/1 \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Laptop Pro","description":"Updated model","price":1499.99,"quantity":3}'
+```
+
+Delete a product:
+```bash
+curl -X DELETE http://localhost:8080/api/products/1
+```
+
+## 6. Database configuration
+
+Compose creates a PostgreSQL database named `productsdb` and stores its data in the named `postgres_data` volume. The app connects to the database using the Compose service hostname `db`.
+
+For local learning only, Compose has default credentials. Before any shared or production deployment, set strong credentials using environment variables or a secret manager. Never commit real passwords or tokens.
+
+## 7. Developer workflow
+
+**Run in:** repository root.
+
 ```bash
 git status
-```
-
-Create a feature branch:
-```bash
 git switch -c feature/your-change
-```
-
-After making a focused change, review and commit:
-```bash
+# edit files
+gradle clean test
 git diff
 git add .
 git commit -m "feat: describe your change"
-```
-
-Push the branch:
-```bash
 git push -u origin feature/your-change
 ```
 
-Open a Pull Request on GitHub. Review the changes and ensure automated checks pass before merging to `main`.
+Open a Pull Request on GitHub and review it before merging to `main`.
 
-## 10. Suggested CI/CD pipeline
+## 8. Suggested CI/CD flow
 
-A practical pipeline for this repository should run on each Pull Request and main-branch update:
+1. Checkout source.
+2. Set up JDK 17.
+3. Run Gradle tests and build.
+4. Build the Docker image.
+5. Scan dependencies and image for vulnerabilities.
+6. Publish the image after an approved merge.
+7. Deploy with environment-specific configuration and secrets.
+8. Run a post-deployment smoke test.
 
-1. Checkout source code.
-2. Set up the supported JDK.
-3. Run `./gradlew clean test` (Windows runner: `gradlew.bat clean test`).
-4. Run `./gradlew build`.
-5. Build the Docker image.
-6. Optionally scan dependencies and the container image for vulnerabilities.
-7. Publish the image to a container registry after approved merges.
-8. Deploy to the target environment using environment-specific configuration and secrets.
-9. Run a post-deployment health check.
+A CI/CD workflow has not been added yet.
 
-CI/CD automation is a future enhancement; no pipeline configuration is present yet.
+## 9. Troubleshooting
 
-## 11. Troubleshooting
-
-| Problem | What to check |
+| Issue | Action |
 |---|---|
-| `java` command not found | Install JDK 17+; configure `JAVA_HOME` and PATH; reopen the terminal. |
-| Gradle wrapper not found | Confirm you are at repository root and wrapper files have been added. |
-| Permission denied for `./gradlew` | On macOS/Linux, run `chmod +x gradlew` once the wrapper exists. |
-| Docker daemon unavailable | Start Docker Desktop or the Docker Engine service. |
-| Port 8080 already in use | Stop the process using the port or configure another application port. |
-| Database connection refused | Check PostgreSQL container status, service name, credentials, and application logs. |
-| Container exits immediately | Run `docker compose ps -a` and `docker compose logs` to inspect the failure. |
+| Java not found | Install JDK 17+ and configure PATH / JAVA_HOME. |
+| Docker daemon unavailable | Start Docker Desktop or Docker Engine. |
+| Port 8080 already in use | Stop the process using the port or change the app port. |
+| Database connection fails | Check `docker compose ps` and `docker compose logs db app`. |
+| App container exits | Run `docker compose logs app` and inspect the first error. |
+| Gradle not found | Install Gradle and ensure its `bin` directory is on PATH. |
 
-## 12. Implementation checklist
+## 10. Current project status
 
-- [ ] Add Gradle settings/build files and Gradle wrapper.
-- [ ] Add Spring Boot application entry point.
-- [ ] Implement Product entity/model, repository, service, and REST controller.
-- [ ] Configure PostgreSQL connectivity and schema management.
-- [ ] Add unit and integration tests.
-- [ ] Add Dockerfile and Compose configuration.
-- [ ] Add `.gitignore`, `.dockerignore`, and safe environment example.
-- [ ] Verify local build, tests, API behavior, and Docker startup.
-- [ ] Add API examples and health-check instructions.
-- [ ] Add CI/CD workflow.
+- [x] Gradle project settings and dependencies
+- [x] Spring Boot application entry point
+- [x] Product entity, repository, service, and CRUD controller
+- [x] PostgreSQL connection configuration
+- [x] Dockerfile and Docker Compose
+- [x] Git and Docker ignore files
+- [ ] Add automated unit/integration tests
+- [ ] Add Gradle wrapper
+- [ ] Run and verify build, tests, and Docker startup
+- [ ] Add CI/CD workflow
 
----
-
-**Maintainer note:** Keep this README aligned with the actual project. When ports, service names, endpoints, environment variables, or commands change, update this document in the same Pull Request.
+**Note:** The source and deployment files have been committed to GitHub, but a successful build and live runtime test have not yet been performed. Please run the commands above and report any error output so it can be fixed.
